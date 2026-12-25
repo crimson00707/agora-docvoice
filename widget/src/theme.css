@@ -1,0 +1,25 @@
+:host {
+  --background: #fbfaf7;
+  --foreground: #0e0f12;
+  --primary: oklch(0.32 0.02 270);
+  --primary-foreground: white;
+  --muted: #f4f2ec;
+  --muted-foreground: #5b606b;
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --border: rgb(14 15 18 / 0.075);
+  --input: rgb(14 15 18 / 0.12);
+  --ring: oklch(0.32 0.02 270 / 0.22);
+  --radius: 0.625rem;
+}
+:host-context(.dark) {
+  --background: #0b0c0e;
+  --foreground: #f3f4f6;
+  --primary: oklch(0.88 0.02 270);
+  --primary-foreground: #0b0c0e;
+  --muted: #0a0b0d;
+  --muted-foreground: #9aa0ab;
+  --border: rgb(255 255 255 / 0.07);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: oklch(0.88 0.02 270 / 0.24);
+}

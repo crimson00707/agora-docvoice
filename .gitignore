@@ -1,0 +1,10 @@
+node_modules/
+.env*
+!.env.example
+*.log
+.agent/
+coverage/
+example/dist/
+*.tgz
+.DS_Store
+/replay*.json

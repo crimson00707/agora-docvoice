@@ -1,0 +1,7 @@
+DocVoice for Agora
+Derived from the English DocVoice demo and public English documentation in
+https://github.com/crimson00707/docs-portal/tree/2fda8a6c1e9cfb3e1cac25f4f56724642ed04cba
+and AgoraIO/docs-portal under the Apache License 2.0.
+Changes include standalone packaging, a compiled knowledge snapshot, host
+integration hooks, scoped styling, configuration, tests and a demo page.
+The product names and marks belong to their respective owners.
