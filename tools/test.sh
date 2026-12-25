@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+node --test tools/weights.test.mjs
 for suite in snapshot local dialogue evidence recovery style; do
   bun "server/verify-$suite.mts"
 done

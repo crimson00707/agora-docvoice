@@ -11,9 +11,10 @@
     "agora-token": "2.0.7",
     "ai": "6.0.349",
     "hono": "5.0.3",
-    "zod": "4.6.7",
+    "node-llama-cpp": "3.22.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/node": "4.3.3",
@@ -38,12 +39,14 @@
     "vitest": "5.0.5"
   },
   "scripts": {
-    "dev": "bash tools/start.sh",
-    "server": "bun server/local.mts",
+    "dev": "bun run build:widget && node tools/run.mjs dev",
+    "server": "node tools/run.mjs server",
     "build:widget": "bun tools/build.mts",
     "build": "bun run build:widget && vite build example",
     "test": "bash tools/test.sh",
     "check": "tsc --noEmit",
-    "sync:docs": "bun tools/sync.mts"
+    "sync:docs": "bun tools/sync.mts",
+    "verify:live": "node tools/run.mjs verify",
+    "replay": "node tools/run.mjs replay"
   }
 }

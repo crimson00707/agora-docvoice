@@ -6,22 +6,24 @@ An English documentation assistant for React 19. The React widget runs in your p
 
 ## Run locally
 
-Use Bun 1.4.2, Node.js 24 and Bash. You need access to Agora's English MCP and an OpenAI-compatible model with streaming chat completions and JSON instruction following. Model weights and credentials are not included.
+For the default text demo, use Bun 1.4.2, Node.js 24, Bash and curl. No API key or manually started model is required. Allow at least 3 GB of free disk space for the first installation. Try the following on a machine supported by the prebuilt node-llama-cpp runtime.
 
 ```sh
 git clone https://github.com/crimson00707/agora-docvoice.git
 cd agora-docvoice
 bun install --frozen-lockfile
-```
-
-Create a private `~/.docvoice.env` using [.env.example](.env.example). Set the API base URL without the chat completions suffix. The defaults expect an existing local Qwen server. For a hosted model set the provider's URL, model ID and `DOCVOICE_MODEL_KEY`. Keep keys out of frontend code.
-
-```sh
-chmod 600 ~/.docvoice.env
 bun run dev
 ```
 
-Open [the standalone demo](http://127.0.0.1:3210/) and select **Ask AI**. Text works without Agora credentials. This command starts the API on 8892 and the example on 3210. It does not start a model. Use Ctrl+C to stop both. Set `DOCVOICE_ENV` to use another private file.
+On first launch, DocVoice downloads [Qwen3-4B-Instruct-2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) (2.50 GB, Apache 2.0) from Hugging Face with a [ModelScope fallback](https://modelscope.cn/models/unsloth/Qwen3-4B-Instruct-2507-GGUF). It verifies the file against a pinned SHA-256 before loading it. Subsequent launches reuse the verified file in `~/.cache/agora-docvoice` or `$XDG_CACHE_HOME/agora-docvoice`. Set `DOCVOICE_GGUF_PATH` for an existing copy of this exact file. The local model runs on loopback with a 6,144-token context and one active generation. Keep trials sequential. Ctrl+C stops the services.
+
+Once the API is listening, open [the standalone demo](http://127.0.0.1:3210/) and select **Ask AI**. The API defaults to 8892. Local inference carries no model API fee. Compute, network and storage are yours. Broad searches still send keywords to Agora MCP and need network access. Voice requires separate credentials and can incur charges.
+
+### Optional configuration
+
+For voice or a different model, create a private `~/.docvoice.env` using [.env.example](.env.example) and run `chmod 600 ~/.docvoice.env`. Use `DOCVOICE_ENV` to select another private file. Keep secrets outside the repository. Shell settings take precedence.
+
+To skip the download and local inference, set `DOCVOICE_MODEL_URL` to an OpenAI-compatible base URL (without the chat completions suffix), `DOCVOICE_MODEL` to the model ID and `DOCVOICE_MODEL_KEY` if needed. The provider must support streaming chat completions and JSON instruction following. External providers may bill separately. This option also works when no compatible local inference binary is available.
 
 ## Embed in React
 
@@ -45,7 +47,7 @@ export function DocsAssistant({ locale }: { locale: string }) {
 Start your docs site normally. In a second terminal, run the following from **agora-docvoice**. Match the exact browser origin, including hostname and port. Stop the standalone example first if it uses the same API port.
 
 ```sh
-DOCVOICE_UI_ORIGIN=http://127.0.0.1:3000 bun --env-file="$HOME/.docvoice.env" server/local.mts
+DOCVOICE_UI_ORIGIN=http://127.0.0.1:3000 bun run server
 ```
 
 To move the React package without the repository, run `bun pm pack` inside `widget/` and install the resulting tarball in the host. For a shared deployment, serve the API behind a trusted authenticated HTTPS proxy and set `apiUrl="/docvoice"`. Strip this prefix when forwarding, disable buffering for streamed responses, set `DOCVOICE_UI_ORIGIN`, and overwrite both `X-Docvoice-User` and `X-Docvoice-Proxy` at the proxy. The latter must match a private `DOCVOICE_PROXY_SECRET` of at least 32 characters. Never expose the development API directly. Keep a session on one server process.
@@ -77,6 +79,8 @@ These examples were captured in text chat. Open a citation to check the answer a
 
 ## Optional voice
 
+**Billing.** The [Agora Voice Agent v2 rate card](https://docs.agora.io/en/ai/v2/reference/pricing) lists 300 free audio task minutes per month across a developer account, then USD 0.10 per minute. RTC is metered separately. The listed managed Deepgram Nova-3 and MiniMax 2.6 Turbo services are included in that task rate. Local Qwen does not waive the agent charge. Check the current rate card, remaining account quota and contract terms before starting a call. No Agora credentials or public callbacks are provided by default.
+
 Use your own Agora project with RTC, RTM and Conversational AI access. This demo uses the US region, Deepgram Nova-3 for English recognition, a custom LLM callback and MiniMax English speech. Check project permissions and usage charges before calling.
 
 1. Configure a trusted HTTPS reverse proxy or tunnel with a dedicated origin pointing **only** to `http://127.0.0.1:8893`. Forward POST, Authorization and streaming responses without buffering. Never expose the UI, model or API ports.
@@ -105,8 +109,8 @@ The callback path is `/api/convoai/chat/completions`. A per-call bearer key auth
 ## Verification
 
 - `bun run check`, `bun run test` and `bun run build` cover types, snapshot integrity, conversation logic, UI, voice lifecycle, component packaging and the example build.
-- `bun --env-file="$HOME/.docvoice.env" server/verify-english.mts` uses your model and live MCP to check English answers, a simulated streaming voice callback and a follow-up citation.
-- `bun --env-file="$HOME/.docvoice.env" tools/replay.mts` runs [58 public English questions](tools/dialogues.json). Pass an output filename to save results for comparison. This uses live services and may incur charges. A completed request is not a quality score.
+- `bun run verify:live` uses your model and live MCP to check English answers, a simulated streaming voice callback and a follow-up citation.
+- `bun run replay` runs [58 public English questions](tools/dialogues.json). Pass an output filename to save results for comparison. This uses live services and may incur charges. A completed request is not a quality score.
 - See [extraction checks](docs/verification.md) for the comparison against the integrated version. A live call is still required to judge speech recognition, interruption and audio quality.
 
 ## Updating the knowledge snapshot
