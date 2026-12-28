@@ -92,3 +92,16 @@ aside p {
     display: none;
   }
 }
+article form input,
+article form button {
+  padding: 12px 16px;
+  border: 1px solid #dedfdc;
+  border-radius: 8px;
+  font: inherit;
+  margin-bottom: 10px;
+}
+article form button {
+  background: #1457dc;
+  color: white;
+  cursor: pointer;
+}

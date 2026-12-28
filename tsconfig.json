@@ -1,5 +1,6 @@
 {
   "include": [
+    "api/*.ts",
     "widget/src",
     "example/*.tsx",
     "server/*.mts",

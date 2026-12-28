@@ -7,6 +7,15 @@ import { style } from './guidance.mts';
 import type { Source, Turn } from './retrieval.mts';
 import { exactAnswer } from './schema.mts';
 
+// Flash models can spend the entire short voice budget on hidden reasoning.
+export function interactiveOptions() {
+  const model = process.env.DOCVOICE_MODEL ?? '';
+  if (model === 'qwen3.8-flash')
+    return { docvoice: { enable_thinking: false } } as const;
+  if (model.startsWith('deepseek-v4.1-flash'))
+    return { docvoice: { thinking: { type: 'disabled' } } } as const;
+  return undefined;
+}
 export const provider = createOpenAICompatible({
   name: 'docvoice',
   baseURL: process.env.DOCVOICE_MODEL_URL || 'http://127.0.0.1:8091/v1',
@@ -106,6 +115,7 @@ export async function* answer(
       history: history.slice(-3).map((t) => [t.question, t.answer]),
       question,
     }),
+    providerOptions: interactiveOptions(),
     temperature: 0,
     maxRetries: 0,
     maxOutputTokens: 320,

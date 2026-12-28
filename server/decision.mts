@@ -1,6 +1,6 @@
 import { streamText } from 'ai';
 import { z } from 'zod';
-import { provider } from './answer.mts';
+import { provider, interactiveOptions } from './answer.mts';
 import { taskState } from './execution.mts';
 import { instructions, type Task } from './guidance.mts';
 import type { Turn } from './retrieval.mts';
@@ -70,6 +70,7 @@ export const decide: Decide = async (input, history, signal, context) => {
       context,
       latest: input,
     }),
+    providerOptions: interactiveOptions(),
     temperature: 0,
     maxRetries: 0,
     maxOutputTokens: 165,

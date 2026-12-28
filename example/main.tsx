@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { DocVoice } from '../widget';
 import './style.css';
+import { Preview } from './preview';
 const title = 'Start a conversational AI agent';
 const page = '/en/api-reference/api-ref/conversational-ai/v2/join';
 function Example() {
@@ -48,4 +49,12 @@ function Example() {
     </>
   );
 }
-createRoot(document.getElementById('root')!).render(<Example />);
+createRoot(document.getElementById('root')!).render(
+  import.meta.env.VITE_DOCVOICE_API === '/docvoice' ? (
+    <Preview>
+      <Example />
+    </Preview>
+  ) : (
+    <Example />
+  ),
+);

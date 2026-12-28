@@ -1,0 +1,12 @@
+{
+  "framework": null,
+  "installCommand": "bun install --frozen-lockfile --ignore-scripts",
+  "buildCommand": "VITE_DOCVOICE_API=/docvoice bun run build",
+  "outputDirectory": "example/dist",
+  "functions": { "api/preview.ts": { "maxDuration": 90 } },
+  "rewrites": [{ "source": "/docvoice/:path*", "destination": "/api/preview?route=:path*" }],
+  "headers": [{ "source": "/(.*)", "headers": [
+    { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+    { "key": "Referrer-Policy", "value": "no-referrer" }
+  ] }]
+}

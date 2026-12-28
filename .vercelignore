@@ -1,0 +1,8 @@
+.agent/
+.env*
+*.log
+node_modules/
+example/dist/
+replay*.json
+server/
+docs/

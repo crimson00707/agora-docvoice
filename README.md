@@ -120,3 +120,15 @@ The server uses [Agora MCP](https://mcp.agora.io) for broad search and [a versio
 The model adapter is in [answer.mts](server/answer.mts), routing in [agent.mts](server/agent.mts), and the voice and text endpoints in [server.mts](server/server.mts). Run `bun run build:widget` after editing widget sources and include the updated bundle.
 
 Use public questions only. The model receives questions, recent context and retrieved excerpts. Searches send keywords to Agora MCP. Voice also involves Agora, speech providers and the callback operator. The app keeps recent turns in server memory with a 15-minute inactivity window and a session identifier in browser session storage. Provider retention is separate. The local server is for development only. Do not commit configuration, logs, transcripts or recordings.
+
+## Invite-only hosted preview
+
+The example supports a Vercel frontend and a single Bun service. Keep one backend instance because live Agora handles and conversation state are process-local. A restart ends active conversations. An idle free host may need time to wake up.
+
+1. Import the project in Vercel with the included `vercel.json`. Use a stable HTTPS domain for the UI. Leave the default environment of the local demo unchanged.
+2. Deploy `render.yaml` or run `bun server/hosted.mts` on one HTTPS host. Set `DOCVOICE_UI_ORIGIN` to the exact frontend origin without a trailing slash. Set the backend-only `DOCVOICE_MODEL_URL` (HTTPS Chat Completions base including /v1), `DOCVOICE_MODEL`, `DOCVOICE_MODEL_KEY`, `NEXT_PUBLIC_AGORA_APP_ID`, and `NEXT_AGORA_APP_CERTIFICATE`. Render supplies `RENDER_EXTERNAL_URL`. Elsewhere set `DOCVOICE_CALLBACK_ORIGIN` to the HTTPS backend origin. Keep the callback path /api/convoai/chat/completions reachable by Agora. It requires a live call token.
+3. Set `DOCVOICE_INVITE` to a random base64url secret of at least 32 characters on the backend. The blueprint generates one. Set only `DOCVOICE_BACKEND` on Vercel to the HTTPS backend origin without a trailing slash and redeploy. Never put provider credentials in browser variables.
+4. Share the UI origin with trusted testers using `/#invite=<invitation>` or send the code privately. Anyone with the invite can spend model and voice quota. The UI removes the fragment and uses an eight-hour HttpOnly cookie. Rotate the invite and restart the backend to revoke access. Limits per instance are 40 text questions and 4 call preparations per minute, with one concurrent call by default. These are rate limits, not a billing cap.
+5. Check /health on the backend. Verify a private browser without an invite is denied. In an invited session, ask about idle_timeout, follow up on the minimum, switch to Whiteboard in speech, then ask in text for the source. Verify the citation is for Whiteboard and hang up before the next test.
+
+Run `bun run test` to check session separation, proxy forwarding and simulated call revocation. Run `bun run verify:live` with server credentials to exercise the real model and MCP. A real microphone call on the deployed domain is still required to validate RTC, STT and TTS.

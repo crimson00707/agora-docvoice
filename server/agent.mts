@@ -46,7 +46,7 @@ export async function planTurn(
   });
   if (
     last &&
-    /^(?:(?:can|could) you |please )?(?:send|share|show|give)(?: me)? (?:the |a )?(?:source|documentation|docs|link)(?: link)?[?.!]*$/i.test(
+    /^(?:(?:can|could) you |please )?(?:can i (?:get|have)|could i (?:get|have)|(?:send|share|show|give)(?: me)?) (?:the |a )?(?:source|documentation|docs|link)(?: link)?[?.!]*$/i.test(
       input,
     )
   )
