@@ -88,6 +88,7 @@ export function voiceCall(
   options: VoiceOptions = {},
 ) {
   const docVoiceService = options.apiUrl ?? '/docvoice';
+  let pollMs = 200;
   let id = '',
     closed = false,
     client: Client | undefined,
@@ -159,7 +160,7 @@ export function voiceCall(
         options.caption?.(reconnecting, '');
       }
       receive(data.events);
-      timer = window.setTimeout(poll, 200);
+      timer = window.setTimeout(poll, pollMs);
     } catch (e) {
       if (closed) return;
       if (!(e instanceof ServiceError) && ++failedPolls <= 3) {
@@ -179,6 +180,7 @@ export function voiceCall(
         page: options.pagePath ?? location.pathname,
       });
       id = info.id;
+      if (info.pollMs === 1200) pollMs = info.pollMs;
       if (closed) {
         await post('stop');
         return;

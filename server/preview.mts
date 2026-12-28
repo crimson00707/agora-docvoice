@@ -13,8 +13,10 @@ const equal = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-// One process owns the call handles, transcripts and rate limits for this preview.
-export function preview(api = createApp()) {
+// Authenticate browser requests before loading any conversation data.
+export function preview(
+  api: Pick<ReturnType<typeof createApp>, 'request'> = createApp(),
+) {
   const origin = process.env.DOCVOICE_UI_ORIGIN;
   const proxy = process.env.DOCVOICE_PROXY_SECRET;
   const invite = process.env.DOCVOICE_INVITE;

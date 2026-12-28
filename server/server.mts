@@ -53,8 +53,18 @@ export function createApp(
     decide: decide,
   },
   makeAgent?: Parameters<typeof createCalls>[2],
+  context?: {
+    sessions: Map<string, Session>;
+    voice?: {
+      key: string;
+      session: string;
+      epoch: string;
+      events: VoiceEvent[];
+      controller: AbortController;
+    };
+  },
 ) {
-  const sessions = new Map<string, Session>();
+  const sessions = context?.sessions ?? new Map<string, Session>();
   const app = new Hono();
   const origin = process.env.DOCVOICE_UI_ORIGIN || 'http://127.0.0.1:3210';
   app.use('*', access(origin));
@@ -106,7 +116,10 @@ export function createApp(
     const call =
       c.req.path === '/chat'
         ? undefined
-        : calls.authenticate(c.req.header('Authorization'));
+        : context?.voice &&
+            c.req.header('Authorization') === 'Bearer ' + context.voice.key
+          ? context.voice
+          : calls.authenticate(c.req.header('Authorization'));
     if (c.req.header('X-Docvoice-Relay') && !call)
       return c.json({ error: 'unauthorized' }, 401);
     const voice = c.req.path !== '/chat';

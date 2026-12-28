@@ -27,7 +27,7 @@ export type Session = {
   cancel?: AbortController;
 };
 const lifetime = 600;
-const input = z.object({
+export const callInput = z.object({
   session: z.string().uuid(),
   locale: z.literal('en').default('en'),
   recognition: z.literal('nova-3').default('nova-3'),
@@ -37,7 +37,27 @@ const input = z.object({
     .max(500),
 });
 const address = z.object({ id: z.string().uuid() });
-const callbackPath = '/api/convoai/chat/completions';
+export const callbackPath = '/api/convoai/chat/completions';
+export function issueTicket(appId: string, cert: string) {
+  const id = crypto.randomUUID(),
+    channel = `docs${id.replaceAll('-', '')}`,
+    key = crypto.randomUUID();
+  // RTM user IDs are scoped to the app, not the individual RTC channel.
+  const uid =
+    10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 1000000000);
+  const agentUid = uid + 1000000000;
+  const token = RtcTokenBuilder.buildTokenWithRtm(
+    appId,
+    cert,
+    channel,
+    String(uid),
+    RtcRole.PUBLISHER,
+    lifetime,
+    lifetime,
+  );
+
+  return { id, channel, key, uid, agentUid, token, lifetime, appId };
+}
 export function createAgent(
   channel: string,
   key: string,
@@ -213,7 +233,7 @@ export function createCalls(
     },
   );
   app.post('/prepare', async (c) => {
-    const parsed = input.safeParse(await c.req.json().catch(() => null));
+    const parsed = callInput.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'Invalid session.' }, 400);
     const { session, page } = parsed.data;
     const appId = env.NEXT_PUBLIC_AGORA_APP_ID,
@@ -264,22 +284,7 @@ export function createCalls(
     state.locale = parsed.data.locale;
     if (state.busy)
       return c.json({ error: 'Wait for the current reply to finish.' }, 409);
-    const id = crypto.randomUUID(),
-      channel = `docs${id.replaceAll('-', '')}`,
-      key = crypto.randomUUID();
-    // RTM user IDs are scoped to the app, not the individual RTC channel.
-    const uid =
-      10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 1000000000);
-    const agentUid = uid + 1000000000;
-    const token = RtcTokenBuilder.buildTokenWithRtm(
-      appId,
-      cert,
-      channel,
-      String(uid),
-      RtcRole.PUBLISHER,
-      lifetime,
-      lifetime,
-    );
+    const { id, channel, key, uid, agentUid, token } = issueTicket(appId, cert);
     let handle: AgentHandle | undefined;
     let retries = 0;
     let link: AbortController | undefined;

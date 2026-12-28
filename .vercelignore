@@ -4,5 +4,4 @@
 node_modules/
 example/dist/
 replay*.json
-server/
 docs/

@@ -121,14 +121,24 @@ The model adapter is in [answer.mts](server/answer.mts), routing in [agent.mts](
 
 Use public questions only. The model receives questions, recent context and retrieved excerpts. Searches send keywords to Agora MCP. Voice also involves Agora, speech providers and the callback operator. The app keeps recent turns in server memory with a 15-minute inactivity window and a session identifier in browser session storage. Provider retention is separate. The local server is for development only. Do not commit configuration, logs, transcripts or recordings.
 
-## Invite-only hosted preview
+## Vercel-only preview
 
-The example supports a Vercel frontend and a single Bun service. Keep one backend instance because live Agora handles and conversation state are process-local. A restart ends active conversations. An idle free host may need time to wake up.
+The preview runs the widget and a Bun function in one Vercel project. The function calls the configured model, English docs MCP, and Agora directly. Audio travels through Agora RTC. The site needs no separate application host.
 
-1. Import the project in Vercel with the included `vercel.json`. Use a stable HTTPS domain for the UI. Leave the default environment of the local demo unchanged.
-2. Deploy `render.yaml` or run `bun server/hosted.mts` on one HTTPS host. Set `DOCVOICE_UI_ORIGIN` to the exact frontend origin without a trailing slash. Set the backend-only `DOCVOICE_MODEL_URL` (HTTPS Chat Completions base including /v1), `DOCVOICE_MODEL`, `DOCVOICE_MODEL_KEY`, `NEXT_PUBLIC_AGORA_APP_ID`, and `NEXT_AGORA_APP_CERTIFICATE`. Render supplies `RENDER_EXTERNAL_URL`. Elsewhere set `DOCVOICE_CALLBACK_ORIGIN` to the HTTPS backend origin. Keep the callback path /api/convoai/chat/completions reachable by Agora. It requires a live call token.
-3. Set `DOCVOICE_INVITE` to a random base64url secret of at least 32 characters on the backend. The blueprint generates one. Set only `DOCVOICE_BACKEND` on Vercel to the HTTPS backend origin without a trailing slash and redeploy. Never put provider credentials in browser variables.
-4. Share the UI origin with trusted testers using `/#invite=<invitation>` or send the code privately. Anyone with the invite can spend model and voice quota. The UI removes the fragment and uses an eight-hour HttpOnly cookie. Rotate the invite and restart the backend to revoke access. Limits per instance are 40 text questions and 4 call preparations per minute, with one concurrent call by default. These are rate limits, not a billing cap.
-5. Check /health on the backend. Verify a private browser without an invite is denied. In an invited session, ask about idle_timeout, follow up on the minimum, switch to Whiteboard in speech, then ask in text for the source. Verify the citation is for Whiteboard and hang up before the next test.
+### Local verification
 
-Run `bun run test` to check session separation, proxy forwarding and simulated call revocation. Run `bun run verify:live` with server credentials to exercise the real model and MCP. A real microphone call on the deployed domain is still required to validate RTC, STT and TTS.
+Run `bun run test`, `bun run check`, and `bun run build:preview`. With a private model configuration outside the repository, start the local preview with `bun --env-file="$HOME/.config/docvoice/agent.env" tools/preview-local.mts`. Open http://127.0.0.1:3211/open. This loopback harness substitutes memory for Blob, creates a new function handler on every request, and disables real calls. Restarting clears the local sessions. The ordinary `bun run dev` launcher still supports local inference.
+
+The cloud simulation exercises invitation checks, owner isolation, simultaneous call preparation, text and voice continuity, interrupted requests, hangup, expiry and authenticated encryption. It uses mock Agora start and stop operations. Run `bun run verify:live` with `DOCVOICE_ENV` set to the model configuration path to test live retrieval and generation.
+
+### Cloud configuration after team approval
+
+1. Use a Vercel team whose plan permits the intended use. Deploy the complete project from its root with the committed `vercel.json`. The preview build emits the RTC and caption scripts as static assets. A frontend-only upload cannot run the backend.
+2. Connect a dedicated **private** Vercel Blob store in the function region. Scope `BLOB_READ_WRITE_TOKEN` and all service credentials to the intended deployment environment. Use a stable HTTPS origin and set `DOCVOICE_UI_ORIGIN` to that origin without a trailing slash.
+3. Set two distinct server-only random secrets, `DOCVOICE_INVITE` and `DOCVOICE_PROXY_SECRET`. Generate each with `openssl rand -hex 32`. The latter protects cookies and encrypted state. Rotating it invalidates sessions. Set `DOCVOICE_MODEL_URL` to an HTTPS Chat Completions base including /v1, `DOCVOICE_MODEL` and `DOCVOICE_MODEL_KEY`. Set `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE` for calls. Never prefix private keys with VITE_.
+4. Allow Agora to reach /api/convoai/chat/completions on this origin. The callback uses a per-call bearer token. Check that deployment protection does not block it. Never disable access controls across unrelated deployments.
+5. Verify unauthenticated access is denied, then open /#invite=<invitation> privately. The browser removes the fragment and receives an eight-hour HttpOnly cookie. Anyone holding the invite can consume quota. Confirm model access from the deployment, test an English question and a real microphone call, interrupt it, switch topics and request the source after hanging up. Check that the old callback is rejected.
+
+### Trial limits
+
+The private store holds one bounded encrypted record using AES-256-GCM and conditional writes. It includes recent questions and answers, citations, call identifiers and event text. It excludes raw audio, provider keys and the App Certificate. Idle conversations expire logically after 15 minutes and are removed on the next successful write. The blob has a one-day TTL renewed on write, with deletion evaluated daily by the provider. A call is limited to ten minutes. The service allows one simultaneous call, up to 20 sessions, 40 combined text and voice turns and four call preparations per minute. Event polling runs about every 1.2 seconds during calls. This design targets small trials. Monitor storage operations, function invocations and provider usage separately. Rate limits do not cap spending.

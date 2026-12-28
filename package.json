@@ -4,6 +4,7 @@
   "private": true,
   "dependencies": {
     "@ai-sdk/openai-compatible": "2.0.96",
+    "@vercel/blob": "^3.0.1",
     "agora-agent-client-toolkit": "2.10.0",
     "agora-agents": "2.14.0",
     "agora-rtc-sdk-ng": "4.24.3",
@@ -41,6 +42,7 @@
   "scripts": {
     "dev": "bun run build:widget && node tools/run.mjs dev",
     "server": "node tools/run.mjs server",
+    "build:preview": "VITE_DOCVOICE_API=/docvoice bun run build && bun tools/preview-assets.mts",
     "build:widget": "bun tools/build.mts",
     "build": "bun run build:widget && vite build example",
     "test": "bash tools/test.sh",
