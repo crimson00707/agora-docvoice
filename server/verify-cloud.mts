@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
-import { route } from '../api/preview.ts';
+import { route } from '../server/handler.mts';
 import { cloud } from './cloud.mts';
-import { store, type Storage } from './state.mts';
+import { blobRevision, store, type Storage } from './state.mts';
 import { answer } from './answer.mts';
+const revision = '"0123456789abcdef0123456789abcdef"';
+assert.equal(blobRevision('W/' + revision), revision);
+assert.equal(blobRevision(revision), revision);
+assert.throws(() => blobRevision(''));
 const origin = 'https://test.example.org';
 const code = crypto.randomUUID(),
   secret = crypto.randomUUID();

@@ -1,6 +1,6 @@
 // Local-only smoke test. Always construct a new handler and share only ciphertext.
 import { cloud } from '../server/cloud.mts';
-import { route } from '../api/preview.ts';
+import { route } from '../server/handler.mts';
 import type { Storage } from '../server/state.mts';
 const local = 'http://127.0.0.1:3211',
   origin = 'https://test.example.org';

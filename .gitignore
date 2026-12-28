@@ -9,3 +9,4 @@ example/dist/
 .DS_Store
 /replay*.json
 .vercel/
+server/dist/

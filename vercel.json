@@ -4,7 +4,7 @@
   "installCommand": "bun install --frozen-lockfile --ignore-scripts",
   "buildCommand": "bun run build:preview",
   "outputDirectory": "example/dist",
-  "functions": { "api/preview.ts": { "maxDuration": 90 } },
+  "functions": { "api/preview.js": { "maxDuration": 90, "includeFiles": "server/dist/handler.js" } },
   "rewrites": [
     { "source": "/api/convoai/chat/completions", "destination": "/api/preview?route=callback" },
     { "source": "/docvoice/voice/:action", "destination": "/api/preview?route=voice/:action" },

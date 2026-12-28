@@ -33,20 +33,32 @@ export type Storage = {
   read: (path: string) => Promise<{ data: Buffer; etag: string } | null>;
   write: (path: string, data: Buffer, etag?: string) => Promise<boolean>;
 };
+// Vercel's runtime can add W/ to the quoted Blob revision on download.
+// Conditional writes expect the original quoted revision, including quotes.
+export function blobRevision(value: string) {
+  if (!value) throw Error('Missing Blob revision');
+  return value.replace(/^W\/(?="[a-f0-9]{32}"$)/i, '');
+}
+
 export const privateBlob: Storage = {
   async read(path) {
-    const result = await get(path, { access: 'private', useCache: false });
+    const result = await get(path, {
+      access: 'private',
+      useCache: false,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
     if (!result) return null;
     if (!result.stream) throw Error('Missing state');
     return {
       data: Buffer.from(await new Response(result.stream).arrayBuffer()),
-      etag: result.blob.etag,
+      etag: blobRevision(result.blob.etag),
     };
   },
   async write(path, data, etag) {
     try {
       await put(path, data, {
         access: 'private',
+        token: process.env.BLOB_READ_WRITE_TOKEN,
         addRandomSuffix: false,
         allowOverwrite: !!etag,
         ifMatch: etag,

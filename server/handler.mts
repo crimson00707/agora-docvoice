@@ -1,6 +1,6 @@
-import { cloud } from '../server/cloud.mts';
-import { privateBlob } from '../server/state.mts';
-import { callbackPath } from '../server/calls.mts';
+import { cloud } from './cloud.mts';
+import { privateBlob } from './state.mts';
+import { callbackPath } from './calls.mts';
 
 export function route(request: Request, app: ReturnType<typeof cloud>) {
   const url = new URL(request.url);

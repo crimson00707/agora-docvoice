@@ -15,3 +15,11 @@ const result = await Bun.build({
   define: { 'process.env.NODE_ENV': '"production"' },
 });
 if (!result.success) throw new AggregateError(result.logs);
+
+const handler = await Bun.build({
+  entrypoints: ['server/handler.mts'],
+  target: 'bun',
+  outdir: 'server/dist',
+  env: 'disable',
+});
+if (!handler.success) throw new AggregateError(handler.logs);

@@ -69,11 +69,24 @@ export function cloud(
       ).start());
   // Mounted behind preview() only. Browser identity headers are replaced there.
   const app = new Hono();
-  app.onError((err, c) =>
-    err instanceof HTTPException
-      ? c.json({ error: err.message }, err.status)
-      : c.json({ error: 'Preview unavailable. Please retry.' }, 503),
-  );
+  app.onError((err, c) => {
+    if (err instanceof HTTPException)
+      return c.json({ error: err.message }, err.status);
+    // Do not log provider error messages, which can include credentials or input.
+    const reason =
+      err.message === 'Concurrent state update' ? 'ConcurrentUpdate' : err.name;
+    console.warn(
+      'DocVoice request failed',
+      c.req.path,
+      reason,
+      err.stack
+        ?.split('\n')
+        .slice(1, 3)
+        .map((l) => l.match(/handler.js:\d+:\d+/)?.[0])
+        .join(' '),
+    );
+    return c.json({ error: 'Preview unavailable. Please retry.' }, 503);
+  });
   app.post('/voice/prepare', async (c) => {
     const input = callInput.safeParse(await c.req.json().catch(() => null));
     if (!input.success) fail(400, 'Invalid session.');
