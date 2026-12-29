@@ -3,7 +3,10 @@ import { simpler, type Task, taskOf } from './guidance.mts';
 import { guide } from './guides.mts';
 import type { Source, Turn } from './retrieval.mts';
 import { schemaPlan } from './schema.mts';
+import { operationPlan } from './operation.mts';
+import { focusedGuide } from './focused.mts';
 export type Plan = {
+  verified?: string;
   query: string;
   task?: Task;
   link: boolean;
@@ -34,7 +37,11 @@ export async function planTurn(
   const prev = history.at(-1);
   const task = taskOf(input);
   const base: Plan = { locale, task, query: '', link: false };
-  const last = prev?.source;
+  const last =
+    prev?.source ??
+    (prev?.unresolved
+      ? [...history].reverse().find((t) => t.source)?.source
+      : undefined);
   const reuse = (action: Decision['action']): Plan => ({
     ...base,
     source: last,
@@ -156,6 +163,34 @@ export async function planTurn(
         confirmation: ambiguous ? 'Call Inspector' : undefined,
       };
   }
+  if (
+    last?.field &&
+    /(?:show|send|link|point|locate|where).*?(?:exact|that|this|same|the) (?:parameter|field)\b/i.test(
+      input,
+    ) &&
+    !/\w[_.]\w/.test(input)
+  )
+    return reuse('cite');
+  if (
+    last &&
+    /^(?:what about |and )?(?:that|the) other (?:setting|option|parameter)\b/i.test(
+      input,
+    ) &&
+    !prev?.alternatives?.length
+  )
+    return {
+      ...base,
+      message: 'Which setting in ' + last.title + ' do you mean?',
+    };
+  const focused = focusedGuide(input, history);
+  if (focused) return { ...base, ...focused };
+  const operation = operationPlan(input, last);
+  if (operation)
+    return {
+      ...base,
+      ...operation,
+      task: operation.source?.field ? 'parameter' : 'operation',
+    };
   const precise = schemaPlan(input, last, page);
   if (precise)
     return {
@@ -171,7 +206,7 @@ export async function planTurn(
   )
     return { ...base, message: 'Which product, API and field should I check?' };
   const shortGuide =
-    /\b(build|create|set up|make|get started with)\b/i.test(input) &&
+    /\b(build|create|set up|setting up|make|get started with)\b/i.test(input) &&
     /\b(?:conversational ai|voice) agent\b/i.test(input) &&
     !/\b(api|restful|mcp|parameters?|error|billing|cost|authentication|token|device|android|ios|web|flutter|python|go|typescript|compare|platform|code)\b/i.test(
       input,

@@ -1,6 +1,46 @@
 // Fixed English portal routes only. Never read a path provided by a model or browser.
 const media = 'realtime-media/';
 export const routes: [RegExp, string][] = [
+  [
+    /(?:invit|add).*?(?:member|teammate)|teams and members/i,
+    'introduction/members-roles',
+  ],
+  [
+    /(?:web.*screen shar|screen shar.*web).*(?:faq|issue|troubleshoot)|troubleshoot.*screen shar.*web/i,
+    'api-reference/faq/quality/web_screen_share_issues',
+  ],
+  [
+    /screen[ -]?shar|shar(?:e|ing).*screen/i,
+    'realtime-media/rtc/build/capture-and-render-video/screen-sharing',
+  ],
+  [
+    /(?:pre[ -]?call|recall|before joining).*?(?:test|network)|network test.*before joining/i,
+    'realtime-media/rtc/build/manage-connection-and-quality/pre-call-tests',
+  ],
+  [
+    /geofenc|geographic region|restrict.*region/i,
+    'realtime-media/rtc/build/manage-connection-and-quality/geofencing',
+  ],
+  [
+    /mut(?:e|ing).*?(?:microphone|mic |audio)|volume control/i,
+    'realtime-media/rtc/build/control-audio-and-devices/volume-control-and-mute',
+  ],
+  [
+    /cloud proxy.*(?:migrat|subnet)|subnet.*cloud proxy/i,
+    'realtime-media/rtc/reference/cloud-proxy-migration-guide',
+  ],
+  [
+    /(?:call|audio|hearing).*echo|echo.*(?:video|call|speaker)/i,
+    'api-reference/faq/quality/echo',
+  ],
+  [
+    /(?:own|existing|custom).*?(?:language model|llm)|(?:llm|language model).*?(?:integrat|reuse)/i,
+    'ai/v2/build/custom-model-integration/custom-llm',
+  ],
+  [
+    /asr keywords|mishear|recognition.*(?:name|terminology|keyword)/i,
+    'ai/build/shape-the-conversation/asr-keywords',
+  ],
   [/\bagora skills\b/i, 'introduction/agora-skills'],
   [/\b(?:agora )?mcp\b/i, 'introduction/agora-mcp'],
   [/firewall/i, 'introduction/firewall'],

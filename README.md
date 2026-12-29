@@ -115,7 +115,7 @@ The callback path is `/api/convoai/chat/completions`. A per-call bearer key auth
 
 ## Updating the knowledge snapshot
 
-The server uses [Agora MCP](https://mcp.agora.io) for broad search and [a versioned snapshot](server/knowledge.json) for high-precision lookups. The initial snapshot includes 33 English guides and 90 published operations across eight API groups. It does not mirror the full site. To refresh it from a trusted, clean docs-portal checkout with dependencies installed, run `bun run sync:docs ../docs-portal` and `bun run test`. The importer executes the checkout's route module. Review the diff, including changed English paths, before committing. Restart the server after replacing the snapshot.
+The server uses [Agora MCP](https://mcp.agora.io) for broad search and [a versioned snapshot](server/knowledge.json) for high-precision lookups. The snapshot includes 43 English guides and 90 published operations across eight API groups. It does not mirror the full site. To refresh it from a trusted, clean docs-portal checkout with dependencies installed, run `bun run sync:docs ../docs-portal` and `bun run test`. The importer executes the checkout's route module. Review the diff, including changed English paths, before committing. Restart the server after replacing the snapshot.
 
 The model adapter is in [answer.mts](server/answer.mts), routing in [agent.mts](server/agent.mts), and the voice and text endpoints in [server.mts](server/server.mts). Run `bun run build:widget` after editing widget sources and include the updated bundle.
 

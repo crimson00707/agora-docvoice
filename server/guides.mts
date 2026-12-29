@@ -15,11 +15,20 @@ export function guide(query: string, question = query): Source | undefined {
     .match(/^description:\s*(.*)$/m)?.[1]
     ?.replace(/^["']|["']$/g, '');
   const platform = question
-    .match(/\b(web|ios|android|macos|electron|flutter)\b/i)?.[1]
+    .match(
+      /\b(web|ios|android|macos|windows|electron|flutter|react-native|unity|unreal)\b/i,
+    )?.[1]
     .toLowerCase();
   const scoped = platform && raw.includes('<PlatformStructured platform=');
   if (scoped && !raw.includes(`platform="${platform}"`)) return;
-  const lines = raw
+  // Do not combine changes from different releases with a single date.
+  const input =
+    path.endsWith('/release-notes') &&
+    /one dated|latest|most recent/i.test(question)
+      ? raw.split('</Accordion>')[0]
+      : raw;
+  const lines = input
+    .replace(/<Accordion title="([^"]+)"[^>]*>/g, '$1')
     .replace(
       /<PlatformStructured platform="([^"]+)"[^>]*>([\s\S]*?)<\/PlatformStructured>/g,
       (_all, p, content) => (platform === p ? content : ''),
@@ -80,6 +89,30 @@ export function guide(query: string, question = query): Source | undefined {
             )) ||
           (/certificate/i.test(question) && /server-side secret/i.test(l)),
       ),
+      ...lines
+        .filter(
+          (l) =>
+            (path.endsWith('/python') &&
+              /create_session\(|start\(\)|stop\(\)/i.test(l)) ||
+            (path.endsWith('/custom-llm') &&
+              /automatic speech recognition|transcribe user|OpenAI API protocol/i.test(
+                l,
+              )) ||
+            (path.endsWith('/screen-sharing') &&
+              /startScreenCapture|updateChannelMediaOptions|createScreenVideoTrack|ReplayKit|Broadcast Upload Extension|publishScreenCaptureVideo|publish the screen/i.test(
+                l,
+              )) ||
+            (path.endsWith('/volume-control-and-mute') &&
+              /setMuted|setEnabled/i.test(l)) ||
+            (path.endsWith('/pre-call-tests') &&
+              /createClient|uplinkClient|downlinkClient|network-quality/i.test(
+                l,
+              )) ||
+            (path.endsWith('migration-guide') && /subnet mask/i.test(l)) ||
+            (path.endsWith('/geofencing') &&
+              /areaCode|restricted media zones|specified zone/i.test(l)),
+        )
+        .slice(0, 9),
       ...focus,
       ...lines,
     ]),

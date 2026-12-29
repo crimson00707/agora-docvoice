@@ -179,6 +179,12 @@ const numbers: Record<string, number> = {
 function quantity(q: string) {
   const direct = q.match(/(?:^|[\s=])(-?\d+(?:\.\d+)?)\b/);
   if (direct) return Number(direct[1]);
+  const hundreds = q
+    .toLowerCase()
+    .match(
+      /\b(one|two|three|four|five|six|seven|eight|nine) hundred(?: and)?(?: (one|two|three|four|five|six|seven|eight|nine))?\b/,
+    );
+  if (hundreds) return numbers[hundreds[1]] * 100 + (numbers[hundreds[2]] ?? 0);
   const m = q
     .toLowerCase()
     .replace(/\bv\d+\b/g, '')
@@ -196,7 +202,9 @@ export function exactAnswer(q: string, s: Source, fact?: Plan['fact']) {
   const seconds = /\bin seconds\b/i.test(desc);
   const render = (n: unknown) =>
     String(n) + (seconds && typeof n === 'number' ? ' seconds' : '');
-  const n = quantity(q);
+  const n = quantity(
+    q.replace(/\b(?:version\s+|v)(?:\d+(?:\.\d+)*|two|three)\b/gi, ''),
+  );
   const converted =
     n === undefined
       ? undefined
@@ -208,6 +216,14 @@ export function exactAnswer(q: string, s: Source, fact?: Plan['fact']) {
             : seconds && /\bmilliseconds?\b/i.test(q)
               ? 0.001
               : 1);
+  if (
+    converted !== undefined &&
+    f.maximum != null &&
+    converted > f.maximum &&
+    /\b(?:set|pass|enter|use)\b/i.test(q) &&
+    /\b(?:maximum|largest|highest|upper limit)\b/i.test(q)
+  )
+    return 'No. The maximum is ' + render(f.maximum) + '.';
   const idle =
     f.path === 'properties.idle_timeout' &&
     /does not exit due to channel idle timeout/.test(desc);

@@ -8,6 +8,28 @@ export function documentedFact(q: string, s: Source, plan?: Plan) {
     return;
   const { url, excerpt } = s;
   if (
+    url.endsWith('/echo') &&
+    /headset/i.test(excerpt) &&
+    /first|plain English|same room|where should/i.test(q)
+  )
+    return /first|plain English/i.test(q)
+      ? 'Try using a headset instead of the speakers.'
+      : 'Try headsets and move the devices farther apart to keep the speakers from feeding into the microphones.';
+  if (
+    url.endsWith('/python') &&
+    /start/i.test(q) &&
+    /stop/i.test(q) &&
+    ['create_session(', 'start()', 'stop()'].every((m) => excerpt.includes(m))
+  )
+    return 'For a saved Platform agent, call saved_agent.create_session() with your session settings, then session.start(). When the conversation ends, call session.stop().';
+  if (
+    url.endsWith('/custom-llm') &&
+    /speech recognition/i.test(q) &&
+    /transcribe user speech/i.test(excerpt) &&
+    /language model/i.test(excerpt)
+  )
+    return 'ASR transcribes your speech. The language model uses that text to generate the reply.';
+  if (
     url.endsWith('/call-search') &&
     plan?.task === 'troubleshoot' &&
     /Agora Analytics > Call Inspector/.test(excerpt) &&

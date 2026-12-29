@@ -72,6 +72,12 @@ function topicPrefix(text: string) {
 export function spokenQuestion(raw: string, _history: Turn[]) {
   let text = questionBody(raw)
     .replace(
+      /\b(?:agara|agra)\b(?=\s+(?:analytics|web|rtc|skills|sdk|mcp|cloud|conversational|python|speech|console|video))/gi,
+      'Agora',
+    )
+    .replace(/\bversion (?:two|2|to(?= release notes))\b/gi, 'v2')
+    .replace(/\bclient request (?:scene|seen)\b/gi, 'clientRequest.scene')
+    .replace(
       /\b(video|voice|audio)[, ]+c[ .-]+a[ .-]+l[ .-]+l(?:[ .-]+s)?\b/gi,
       '$1 calls',
     )
@@ -162,9 +168,19 @@ export function resumeTopic(
   turns: Turn[],
   archive: Turn[] = [],
 ) {
-  const target = input.match(
-    /^(?:(?:so|okay|please|well|actually|now|can we|could we|let['’]s|i want to|i'd like to)[, .]+)*(?:(?:go |get |come |switch )?back to|return to|resume|go back|get back)\s*(?:the |our )?(.*?)[.!?]*$/i,
-  )?.[1];
+  const target = input
+    .trim()
+    .replace(
+      /^(?:never ?mind(?: that)?|forget (?:that|it)|sorry|okay|actually|please)[,.! ]+/i,
+      '',
+    )
+    .replace(
+      /\b((?:last|previous|earlier) (?:topic|subject|question)) (?:that )?we (?:were )?(?:discussing|talking about|discussed)\b/i,
+      '$1',
+    )
+    .match(
+      /^(?:(?:so|okay|please|well|actually|now|can we|could we|let['’]s|i want to|i'd like to)[, .]+)*(?:(?:go |get |come |switch )?back to|return to|resume|go back|get back)\s*(?:the |our )?(.*?)[.!?]*$/i,
+    )?.[1];
   if (target === undefined) return;
   const recent = [...turns].reverse().find((t) => t.source);
   const original = /^(?:original|first) (?:topic|question|subject)$/i.test(
