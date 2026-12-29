@@ -23,7 +23,7 @@ export default {
     const env = process.env;
     if (
       !env.DOCVOICE_UI_ORIGIN?.startsWith('https://') ||
-      !env.DOCVOICE_INVITE ||
+      (env.DOCVOICE_PUBLIC_PREVIEW !== 'true' && !env.DOCVOICE_INVITE) ||
       !env.DOCVOICE_PROXY_SECRET ||
       !env.DOCVOICE_MODEL_KEY ||
       !env.DOCVOICE_MODEL ||

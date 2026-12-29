@@ -19,14 +19,17 @@ export function preview(
 ) {
   const origin = process.env.DOCVOICE_UI_ORIGIN;
   const proxy = process.env.DOCVOICE_PROXY_SECRET;
-  const invite = process.env.DOCVOICE_INVITE;
+  const publicPreview = process.env.DOCVOICE_PUBLIC_PREVIEW === 'true';
+  const invite = publicPreview
+    ? 'public-preview-v1'
+    : process.env.DOCVOICE_INVITE;
   if (
     !origin?.startsWith('https://') ||
     new URL(origin).origin !== origin ||
     !proxy ||
     proxy.length < 32 ||
     !invite ||
-    !/^[a-zA-Z0-9_-]{32,128}$/.test(invite) ||
+    (!publicPreview && !/^[a-zA-Z0-9_-]{32,128}$/.test(invite)) ||
     invite === proxy
   )
     throw Error(
@@ -55,7 +58,7 @@ export function preview(
   app.post('/docvoice/access', async (c) => {
     const code = (await c.req.json<{ code?: unknown }>().catch(() => null))
       ?.code;
-    if (typeof code !== 'string' || !equal(code, invite))
+    if (!publicPreview && (typeof code !== 'string' || !equal(code, invite)))
       return c.text('Invalid invitation', 401);
     const value = crypto.randomUUID() + '.' + (Date.now() + lifetime * 1000);
     setCookie(c, cookie, value + '.' + sign(value), {
@@ -78,7 +81,7 @@ export function preview(
       extra !== undefined ||
       !equal(sign(owner + '.' + expires), mac)
     )
-      return c.text('Invitation required', 401);
+      return c.text('Session required', 401);
     const path = c.req.path.slice('/docvoice'.length);
     if (path === '/status' && c.req.method === 'GET') return c.body(null, 204);
     const post = c.req.method === 'POST';

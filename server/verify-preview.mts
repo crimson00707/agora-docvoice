@@ -6,6 +6,7 @@ const origin = 'https://preview.example.org';
 const code = crypto.randomUUID();
 Object.assign(process.env, {
   DOCVOICE_UI_ORIGIN: origin,
+  DOCVOICE_PUBLIC_PREVIEW: 'false',
   DOCVOICE_INVITE: code,
   DOCVOICE_PROXY_SECRET: crypto.randomUUID(),
   DOCVOICE_CALLBACK_ORIGIN: 'https://voice.example.org',
@@ -102,3 +103,28 @@ assert.equal((await post('voice/stop', { id }, first)).status, 200);
 assert.ok(stopped);
 assert.equal((await callback()).status, 401);
 console.log('Preview access, isolation, callback and hangup passed');
+
+process.env.DOCVOICE_PUBLIC_PREVIEW = 'true';
+delete process.env.DOCVOICE_INVITE;
+const openApp = preview();
+const guest = async (from = origin) =>
+  openApp.request('/docvoice/access', {
+    method: 'POST',
+    headers: { Origin: from },
+    body: '{}',
+  });
+assert.equal((await guest('https://elsewhere.example.org')).status, 403);
+const guestCookie = async () => {
+  const response = await guest();
+  assert.equal(response.status, 204);
+  return response.headers.get('set-cookie')!.split(';')[0];
+};
+const visitor = await guestCookie();
+assert.notEqual(visitor, await guestCookie());
+for (const cookie of [visitor, visitor + 'x', '']) {
+  const status = await openApp.request('/docvoice/status', {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(status.status, cookie === visitor ? 204 : 401);
+}
+console.log('Public guest sessions and origin checks passed');
