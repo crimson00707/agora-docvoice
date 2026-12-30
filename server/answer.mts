@@ -34,6 +34,16 @@ export async function* answer(
     return;
   }
   if (plan?.verified) {
+    if (
+      voice &&
+      source.endpoint &&
+      plan.verified.includes(source.endpoint) &&
+      plan.verified !== source.endpoint &&
+      source.url.endsWith('/conversational-ai/v2/leave')
+    ) {
+      yield 'To stop the agent, send a POST request to the v2 leave endpoint with your App ID and the running agent’s ID. The exact path is in the linked API reference.';
+      return;
+    }
     yield plan.verified;
     return;
   }

@@ -169,6 +169,12 @@ export async function englishDocument(
     ) *
       5 +
     Number(s.title.toLowerCase().includes(term.toLowerCase())) * 2 +
-    Number(/overview|introduction|quick-start/.test(s.url));
+    (/\b(stop|update|delete|query|endpoint|interrupt|terminate|leave)\b/i.test(
+      term,
+    )
+      ? 5 * Number(/api-reference|api-ref/.test(s.url)) +
+        3 * Number(/\b(GET|POST|PATCH|PUT|DELETE)\s+\//i.test(s.excerpt)) -
+        4 * Number(/overview|introduction|quick-?start/.test(s.url))
+      : Number(/overview|introduction|quick-start/.test(s.url)));
   return candidates.sort((a, b) => rank(b) - rank(a))[0];
 }

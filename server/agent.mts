@@ -1,3 +1,4 @@
+import { actionPlan } from './actions.mts';
 import type { Decide, Decision } from './decision.mts';
 import { simpler, type Task, taskOf } from './guidance.mts';
 import { guide } from './guides.mts';
@@ -182,6 +183,8 @@ export async function planTurn(
       ...base,
       message: 'Which setting in ' + last.title + ' do you mean?',
     };
+  const direct = actionPlan(positive, last);
+  if (direct) return { ...base, ...direct };
   const focused = focusedGuide(input, history);
   if (focused) return { ...base, ...focused };
   const operation = operationPlan(input, last);
@@ -258,6 +261,15 @@ export async function planTurn(
   }).catch(() => undefined);
   signal.throwIfAborted();
   const decision = d?.action;
+  if (
+    d?.query &&
+    (decision === 'search' || decision === 'correct') &&
+    (d.task === 'operation' || task === 'operation') &&
+    !/sdk|python|javascript|typescript|\w_\w/i.test(input)
+  ) {
+    const resolved = actionPlan(d.query, last);
+    if (resolved) return { ...base, ...resolved };
+  }
   if (d?.task && task === 'concept') base.task = d.task;
   const fallbacks = d?.alternatives?.filter((x) => x !== d.query);
   const pair = last && prev?.related?.[0];

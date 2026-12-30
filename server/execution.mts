@@ -1,3 +1,4 @@
+import { actionPlan, weakOperation } from './actions.mts';
 import type { Plan } from './agent.mts';
 
 import type { Decide } from './decision.mts';
@@ -66,6 +67,7 @@ export async function execute(
   // A correction excludes a result only for this retrieval, never for future requests.
   const excluded = new Set(plan.exclude ? [plan.exclude] : []);
   let attempts = 0;
+  let insufficient = false;
   const read = async (p: Plan) => {
     signal.throwIfAborted();
     if (!p.source && !p.query) return;
@@ -73,6 +75,11 @@ export async function execute(
     const s = p.source ?? (await lookup(p.query, signal));
     signal.throwIfAborted();
     if (!s || excluded.has(s.url) || !s.excerpt.trim()) return;
+    if (weakOperation(p, input, s)) {
+      insufficient = true;
+      excluded.add(s.url);
+      return;
+    }
     const version =
       input.match(/(?:version|SDK|\bv)\s*(\d+\.\d+(?:\.\d+)?)/i)?.[1] ??
       (p.source ? constraints.version : undefined);
@@ -96,7 +103,7 @@ export async function execute(
     missing?.query &&
     decide &&
     !plan.message &&
-    !missing.source &&
+    (!missing.source || insufficient) &&
     !/\w+[._]\w+/.test(missing.query)
   ) {
     const retry = await decide(input, history, signal, {
@@ -116,10 +123,19 @@ export async function execute(
       (!product || requestedProduct(q) === product) &&
       (!other || q !== (missing === plan ? other : plan).query)
     ) {
-      const revised = { ...missing, query: q };
+      const candidate = insufficient
+        ? actionPlan(q, history.at(-1)?.source)
+        : undefined;
+      const revised = { ...missing, source: undefined, query: q, ...candidate };
       const hit = await read(revised);
       if (hit && missing === plan) {
         source = hit;
+        if (insufficient) {
+          plan.source = hit;
+          plan.related = undefined;
+          plan.action = 'search';
+          plan.verified = candidate?.verified;
+        }
         plan.query = revised.query;
       } else if (hit) second = hit;
     } else if (retry?.action === 'ask' && retry.clarification)
